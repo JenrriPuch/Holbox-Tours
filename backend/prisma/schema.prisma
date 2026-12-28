@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReservationType {
+  TOUR
+  TRANSPORT
+  PACKAGE
+}
+
+enum TransportMode {
+  NONE
+  ONE_WAY
+  RETURN
+  ROUND_TRIP
+}
+
+model Tour {
+  id                Int           @id @default(autoincrement())
+  name              String
+  description       String
+  duration          String
+  pricePerPerson    Float
+  imageUrl          String?
+  reservationsCount Int           @default(0) // Para ordenar los tours más populares en la portada
+  reservations      Reservation[]
+  createdAt         DateTime      @default(now())
+}
+
+model TransportRoute {
+  id             Int           @id @default(autoincrement())
+  origin         String
+  destination    String
+  description    String
+  priceOneWay    Float
+  priceRoundTrip Float
+  imageUrl       String?
+  reservations   Reservation[]
+  createdAt      DateTime      @default(now())
+}
+
+model Package {
+  id           Int           @id @default(autoincrement())
+  name         String
+  description  String
+  price        Float
+  maxPeople    Int
+  schedules    Json      // Ej: ["08:30 AM", "10:00 AM"]
+  imageUrl     String?
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+}
+
+model Reservation {
+  id               Int             @id @default(autoincrement())
+  type             ReservationType
+  customerName     String
+  customerPhone    String
+  reservationDate  DateTime
+  selectedSchedule String?         // Para paquetes con horario fijo
+  adultsCount      Int             // Mayores de 3 años (tarifa normal)
+  infantsCount     Int             @default(0) // Menores de 3 años ($0)
+  transportMode    TransportMode   @default(NONE)
+  totalPrice       Float
+  createdAt        DateTime        @default(now())
+
+  tourId           Int?
+  tour             Tour?           @relation(fields: [tourId], references: [id])
+
+  transportRouteId Int?
+  transportRoute   TransportRoute? @relation(fields: [transportRouteId], references: [id])
+
+  packageId        Int?
+  package          Package?        @relation(fields: [packageId], references: [id])
+}
